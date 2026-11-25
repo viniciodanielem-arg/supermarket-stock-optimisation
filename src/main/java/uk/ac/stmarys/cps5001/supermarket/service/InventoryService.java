@@ -121,5 +121,110 @@ public class InventoryService {
     private String normaliseCategory(String category) {
         return category.trim().toLowerCase(Locale.ROOT);
     }
+
+    public void updateDistributionCentreStock(String centreId, String productCode, int quantity) {
+
+        DistributionCentre centre = findDistributionCentre(centreId);
+
+        if (centre == null) {
+            throw new IllegalArgumentException(
+                    "Distribution centre does not exist.");
+        }
+
+        if (findProduct(productCode) == null) {
+            throw new IllegalArgumentException(
+                    "Product does not exist.");
+        }
+
+        centre.setStock(productCode, quantity);
+
+        updateAvailabilityIndex(centreId, productCode, quantity);                               
+    }
+
+    private void updateAvailabilityIndex(String centreId, String productCode, int quantity) {
+
+        if (quantity > 0) {
+
+            availabilityIndex
+                    .computeIfAbsent(productCode, key -> new HashSet<>())
+                    .add(centreId);
+
+        } else {
+
+            Set<String> centreIds = availabilityIndex.get(productCode);
+
+            if (centreIds != null) {
+
+                centreIds.remove(centreId);
+
+                if (centreIds.isEmpty()) {
+                    availabilityIndex.remove(productCode);
+                }
+            }
+        }
+    }
+
+    public List<DistributionCentre> findCentresWithProduct(String productCode) {
+
+        List<DistributionCentre> results = new ArrayList<>();
+
+        Set<String> centreIds = availabilityIndex.get(productCode);
+
+        if (centreIds == null) {
+            return results;
+        }
+
+        for (String centreId : centreIds) {
+            results.add(distributionCentres.get(centreId));
+        }
+
+        return results;
+    }
+
+    public List<DistributionCentre> findCentresWithProductLinear(String productCode) {
+
+        List<DistributionCentre> results = new ArrayList<>();
+
+        for (DistributionCentre centre : distributionCentres.values()) {
+
+            if (centre.hasStock(productCode)) {
+                results.add(centre);
+            }
+        }
+
+        return results;
+    }
+
+    public void updateStoreStock(String storeId,
+                             String productCode,
+                             int quantity) {
+
+    Store store = findStore(storeId);
+
+    if (store == null) {
+        throw new IllegalArgumentException("Store does not exist.");
+    }
+
+    if (findProduct(productCode) == null) {
+        throw new IllegalArgumentException("Product does not exist.");
+    }
+
+    store.setStock(productCode, quantity);
+}
+
+public void updateStoreRequirement(String storeId, String productCode, int quantity) {
+
+        Store store = findStore(storeId);
+
+        if (store == null) {
+            throw new IllegalArgumentException("Store does not exist.");
+        }
+
+        if (findProduct(productCode) == null) {
+            throw new IllegalArgumentException("Product does not exist.");
+        }
+
+        store.setStockRequirement(productCode, quantity);
+    }
 }
 
