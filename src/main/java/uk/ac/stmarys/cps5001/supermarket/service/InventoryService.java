@@ -314,5 +314,70 @@ public class InventoryService {
 
         return true;
     }
+
+    public boolean transferStock(String centreId, String storeId, String productCode, int quantity) {
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Transfer quantity must be positive.");
+        }
+
+        DistributionCentre centre = findDistributionCentre(centreId);
+        Store store = findStore(storeId);
+
+        if (centre == null) {
+            throw new IllegalArgumentException(
+                    "Distribution centre does not exist.");
+        }
+
+        if (store == null) {
+            throw new IllegalArgumentException(
+                    "Store does not exist.");
+        }
+
+        if (findProduct(productCode) == null) {
+            throw new IllegalArgumentException(
+                    "Product does not exist.");
+        }
+
+        int centreStock = centre.getStock(productCode);
+        int storeStock = store.getStock(productCode);
+
+        if (centreStock < quantity) {
+            return false;
+        }
+
+        int newCentreStock = centreStock - quantity;
+        int newStoreStock = Math.addExact(storeStock, quantity);
+
+        updateDistributionCentreStock(
+                centreId, productCode, newCentreStock);
+
+        updateStoreStock(
+                storeId, productCode, newStoreStock);
+
+        return true;
+    }
+
+    public void receiveDelivery(String centreId, String productCode, int quantity) {
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Delivery quantity must be positive.");
+        }
+
+        DistributionCentre centre = findDistributionCentre(centreId);
+
+        if (centre == null) {
+            throw new IllegalArgumentException(
+                    "Distribution centre does not exist.");
+        }
+
+        int currentStock = centre.getStock(productCode);
+        int newStock = Math.addExact(currentStock, quantity);
+
+        updateDistributionCentreStock(
+                centreId, productCode, newStock);
+    }
 }
 
