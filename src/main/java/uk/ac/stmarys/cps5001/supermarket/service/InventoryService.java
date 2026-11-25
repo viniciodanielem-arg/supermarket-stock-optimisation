@@ -4,6 +4,13 @@ import uk.ac.stmarys.cps5001.supermarket.model.*;
 
 import java.util.*;
 
+/**
+ * Manages products, stores, distribution centres and their stock levels.
+ *
+ * Stock modifications to registered locations must be performed
+ * through this service to maintain consistency between inventory
+ * data and the availability index.
+ */
 public class InventoryService {
 
     private final Map<String, Product> products;

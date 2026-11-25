@@ -39,6 +39,13 @@ public abstract class StockLocation {
         return stock.getOrDefault(productCode, 0);
     }
 
+    /**
+     * Sets the stock quantity for a product.
+     *
+     * For registered locations, stock updates should be performed
+     * through InventoryService to maintain index consistency.
+     */
+
     public void setStock(String productCode, int quantity) {
         if (quantity < 0) {
             throw new IllegalArgumentException("Stock cannot be negative.");
