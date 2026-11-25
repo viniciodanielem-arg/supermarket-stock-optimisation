@@ -53,8 +53,32 @@ public class InventoryService {
     // Store management
 
     public boolean addStore(Store store) {
-        return stores.putIfAbsent(
-                store.getLocationId(), store) == null;
+
+        String storeId = store.getLocationId();
+
+        if (stores.containsKey(storeId)) {
+            return false;
+        }
+
+        for (String productCode : store.getInventory().keySet()) {
+
+            if (!products.containsKey(productCode)) {
+                throw new IllegalArgumentException(
+                        "Unregistered product: " + productCode);
+            }
+        }
+
+        for (String productCode : store.getStockRequirements().keySet()) {
+
+            if (!products.containsKey(productCode)) {
+                throw new IllegalArgumentException(
+                        "Unregistered product requirement: " + productCode);
+            }
+        }
+
+        stores.put(storeId, store);
+
+        return true;
     }
 
     public Store findStore(String storeId) {
@@ -68,8 +92,31 @@ public class InventoryService {
     // Distribution centre management
 
     public boolean addDistributionCentre(DistributionCentre centre) {
-        return distributionCentres.putIfAbsent(
-                centre.getLocationId(), centre) == null;
+
+        String centreId = centre.getLocationId();
+
+        if (distributionCentres.containsKey(centreId)) {
+            return false;
+        }
+
+        for (String productCode : centre.getInventory().keySet()) {
+
+            if (!products.containsKey(productCode)) {
+                throw new IllegalArgumentException(
+                        "Unregistered product: " + productCode);
+            }
+        }
+
+        distributionCentres.put(centreId, centre);
+
+        for (String productCode : centre.getInventory().keySet()) {
+
+            int quantity = centre.getStock(productCode);
+
+            updateAvailabilityIndex(centreId, productCode, quantity);
+        }
+
+        return true;
     }
 
     public DistributionCentre findDistributionCentre(String centreId) {
