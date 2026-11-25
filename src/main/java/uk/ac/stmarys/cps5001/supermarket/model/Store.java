@@ -1,3 +1,4 @@
+
 package uk.ac.stmarys.cps5001.supermarket.model;
 
 import java.util.HashMap;
@@ -43,4 +44,5 @@ public class Store extends StockLocation {
         stockRequirements.remove(productCode);
     }
 }
+
 

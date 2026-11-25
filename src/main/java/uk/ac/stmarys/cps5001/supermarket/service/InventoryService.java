@@ -1,4 +1,3 @@
-
 package uk.ac.stmarys.cps5001.supermarket.service;
 
 import uk.ac.stmarys.cps5001.supermarket.model.*;
@@ -195,24 +194,22 @@ public class InventoryService {
         return results;
     }
 
-    public void updateStoreStock(String storeId,
-                             String productCode,
-                             int quantity) {
+    public void updateStoreStock(String storeId, String productCode, int quantity) {
 
-    Store store = findStore(storeId);
+        Store store = findStore(storeId);
 
-    if (store == null) {
-        throw new IllegalArgumentException("Store does not exist.");
+        if (store == null) {
+            throw new IllegalArgumentException("Store does not exist.");
+        }
+
+        if (findProduct(productCode) == null) {
+            throw new IllegalArgumentException("Product does not exist.");
+        }
+
+        store.setStock(productCode, quantity);
     }
 
-    if (findProduct(productCode) == null) {
-        throw new IllegalArgumentException("Product does not exist.");
-    }
-
-    store.setStock(productCode, quantity);
-}
-
-public void updateStoreRequirement(String storeId, String productCode, int quantity) {
+    public void updateStoreRequirement(String storeId, String productCode, int quantity) {
 
         Store store = findStore(storeId);
 
@@ -225,6 +222,97 @@ public void updateStoreRequirement(String storeId, String productCode, int quant
         }
 
         store.setStockRequirement(productCode, quantity);
+    }
+
+    public List<Product> findLowStockProducts(StockLocation location, int threshold) {
+
+        if (threshold < 0) {
+            throw new IllegalArgumentException(
+                    "Threshold cannot be negative.");
+        }
+
+        List<Product> results = new ArrayList<>();
+
+        for (String productCode : location.getInventory().keySet()) {
+
+            if (location.getStock(productCode) < threshold) {
+                results.add(products.get(productCode));
+            }
+        }
+
+        return results;
+    }
+
+    public List<Product> findStoreShortages(String storeId) {
+
+        Store store = findStore(storeId);
+
+        if (store == null) {
+            throw new IllegalArgumentException("Store does not exist.");
+        }
+
+        List<Product> results = new ArrayList<>();
+
+        for (String productCode : store.getStockRequirements().keySet()) {
+
+            if (store.getStockShortage(productCode) > 0) {
+                results.add(products.get(productCode));
+            }
+        }
+
+        return results;
+    }
+
+    public boolean removeProduct(String productCode) {
+
+        Product product = products.remove(productCode);
+
+        if (product == null) {
+            return false;
+        }
+
+        String category = normaliseCategory(product.getCategory());
+
+        Set<String> productCodes = categoryIndex.get(category);
+
+        if (productCodes != null) {
+            productCodes.remove(productCode);
+
+            if (productCodes.isEmpty()) {
+                categoryIndex.remove(category);
+            }
+        }
+
+        availabilityIndex.remove(productCode);
+
+        for (Store store : stores.values()) {
+            store.removeProduct(productCode);
+        }
+
+        for (DistributionCentre centre : distributionCentres.values()) {
+            centre.removeProduct(productCode);
+        }
+
+        return true;
+    }
+
+    public boolean removeStore(String storeId) {
+        return stores.remove(storeId) != null;
+    }
+
+    public boolean removeDistributionCentre(String centreId) {
+
+        DistributionCentre centre = distributionCentres.remove(centreId);
+
+        if (centre == null) {
+            return false;
+        }
+
+        for (String productCode : centre.getInventory().keySet()) {
+            updateAvailabilityIndex(centreId, productCode, 0);
+        }
+
+        return true;
     }
 }
 
