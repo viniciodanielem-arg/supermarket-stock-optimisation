@@ -11,6 +11,17 @@ public abstract class StockLocation {
     private final Map<String, Integer> stock;
 
     public StockLocation(String locationId, String name) {
+
+        if (locationId == null || locationId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Location ID cannot be empty.");
+        }
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Location name cannot be empty.");
+        }
+
         this.locationId = locationId;
         this.name = name;
         this.stock = new HashMap<>();
