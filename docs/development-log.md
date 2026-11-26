@@ -25,3 +25,11 @@ Improved validation across the domain models and location registration methods t
 Created 24 JUnit tests covering inventory operations, search accuracy, index consistency and edge cases such as insufficient stock and integer overflow.
 
 All 25 tests passed, including the original smoke test, with no failures or errors. The inventory subsystem is now ready to be merged into the main branch.
+
+## 26/11/2026 — Replenishment request management
+
+Implemented replenishment requests using a HashMap for request lookup and a PriorityQueue for processing order. Created a custom comparator based on priority, deadline and request time, with request ID as a final tie-breaker.
+
+Added cancellation, partial fulfilment and dynamic priority updates. Discovered that changing an object's priority does not automatically update its position in a PriorityQueue, so requests are removed and reinserted when their priority changes. This currently takes O(n), which could be improved using an indexed heap.
+
+Added 20 JUnit tests covering request registration, ordering, reprioritisation, fulfilment and cancellation.
