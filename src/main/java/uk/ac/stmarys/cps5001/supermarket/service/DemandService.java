@@ -1,6 +1,7 @@
 package uk.ac.stmarys.cps5001.supermarket.service;
 
 import uk.ac.stmarys.cps5001.supermarket.model.*;
+import uk.ac.stmarys.cps5001.supermarket.algorithm.DemandAnalysis;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -9,8 +10,7 @@ public class DemandService {
 
     private final InventoryService inventoryService;
 
-    private final Map<StoreProductKey,
-            NavigableMap<LocalDate, Long>> demandHistory;
+    private final Map<StoreProductKey, NavigableMap<LocalDate, Long>> demandHistory;
 
     public DemandService(InventoryService inventoryService) {
 
@@ -45,9 +45,8 @@ public class DemandService {
                 record.storeId(),
                 record.productCode());
 
-        NavigableMap<LocalDate, Long> history =
-                demandHistory.computeIfAbsent(
-                        key, k -> new TreeMap<>());
+        NavigableMap<LocalDate, Long> history = demandHistory.computeIfAbsent(
+                key, k -> new TreeMap<>());
 
         history.merge(
                 record.date(),
@@ -63,8 +62,7 @@ public class DemandService {
         StoreProductKey key = new StoreProductKey(
                 storeId, productCode);
 
-        NavigableMap<LocalDate, Long> history =
-                demandHistory.get(key);
+        NavigableMap<LocalDate, Long> history = demandHistory.get(key);
 
         if (history == null) {
             return 0;
@@ -80,8 +78,7 @@ public class DemandService {
         StoreProductKey key = new StoreProductKey(
                 storeId, productCode);
 
-        NavigableMap<LocalDate, Long> history =
-                demandHistory.get(key);
+        NavigableMap<LocalDate, Long> history = demandHistory.get(key);
 
         if (history == null) {
             return Collections.emptyNavigableMap();
@@ -106,8 +103,7 @@ public class DemandService {
                     "Start date cannot be after end date.");
         }
 
-        NavigableMap<LocalDate, Long> history =
-                getDemandHistory(storeId, productCode);
+        NavigableMap<LocalDate, Long> history = getDemandHistory(storeId, productCode);
 
         return Collections.unmodifiableNavigableMap(
                 history.subMap(
@@ -119,5 +115,43 @@ public class DemandService {
 
         return Collections.unmodifiableSet(
                 demandHistory.keySet());
+    }
+
+    public DemandStatistics getDemandStatistics(
+            String storeId,
+            String productCode,
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        return DemandAnalysis.calculateStatistics(
+                getDemandBetween(
+                        storeId,
+                        productCode,
+                        startDate,
+                        endDate));
+    }
+
+    public double forecastDailyDemand(
+            String storeId,
+            String productCode,
+            LocalDate endDate,
+            int windowDays) {
+
+        return DemandAnalysis.calculateMovingAverage(
+                getDemandHistory(storeId, productCode),
+                endDate,
+                windowDays);
+    }
+
+    public OptionalDouble getDemandGrowth(
+            String storeId,
+            String productCode,
+            LocalDate endDate,
+            int windowDays) {
+
+        return DemandAnalysis.calculateDemandGrowth(
+                getDemandHistory(storeId, productCode),
+                endDate,
+                windowDays);
     }
 }
