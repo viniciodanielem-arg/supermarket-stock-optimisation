@@ -33,3 +33,13 @@ Implemented replenishment requests using a HashMap for request lookup and a Prio
 Added cancellation, partial fulfilment and dynamic priority updates. Discovered that changing an object's priority does not automatically update its position in a PriorityQueue, so requests are removed and reinserted when their priority changes. This currently takes O(n), which could be improved using an indexed heap.
 
 Added 20 JUnit tests covering request registration, ordering, reprioritisation, fulfilment and cancellation.
+
+## 26/11/2026 — Stock allocation and optimisation
+
+Implemented a generic merge sort and greedy allocation algorithm which ranks distribution centres by available stock and supports fulfilment across multiple centres.
+
+Developed three allocation strategies: FCFS, static priority and adaptive priority. The adaptive algorithm uses weighted scores based on urgency, stock shortages, expected demand, deadlines and outstanding quantities.
+
+Used a HashMap with composite store-product keys to identify affected requests and lazy invalidation to update priority queue entries without expensive arbitrary removals.
+
+Added 36 unit tests covering sorting, scoring, stock conservation, allocation strategies and dynamic reprioritisation. The adaptive allocation test demonstrates how updating scores during allocation can improve stock distribution between competing stores.
