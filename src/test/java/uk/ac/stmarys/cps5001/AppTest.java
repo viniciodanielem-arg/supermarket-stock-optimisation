@@ -1,5 +1,4 @@
-
-package uk.ac.stmarys.cps5001.supermarket;
+package uk.ac.stmarys.cps5001;
 
 import org.junit.jupiter.api.Test;
 

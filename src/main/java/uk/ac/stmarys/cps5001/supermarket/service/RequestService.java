@@ -1,9 +1,16 @@
 package uk.ac.stmarys.cps5001.supermarket.service;
 
+import uk.ac.stmarys.cps5001.supermarket.algorithm.RequestRanking;
 import uk.ac.stmarys.cps5001.supermarket.model.*;
 
 import java.util.*;
 
+/**
+ * Manages replenishment requests and maintains their priority ordering.
+ *
+ * Registered requests should be modified through this service
+ * to preserve consistency between the request map and priority queue.
+ */
 public class RequestService {
 
     private final InventoryService inventoryService;
@@ -24,36 +31,7 @@ public class RequestService {
         this.requests = new HashMap<>();
 
         this.pendingRequests = new PriorityQueue<>(
-                this::compareRequests);
-    }
-
-    private int compareRequests(ReplenishmentRequest first,
-                                ReplenishmentRequest second) {
-
-        int priorityComparison = Integer.compare(
-                second.getPriority().getWeight(),
-                first.getPriority().getWeight());
-
-        if (priorityComparison != 0) {
-            return priorityComparison;
-        }
-
-        int deadlineComparison = first.getDeadline()
-                .compareTo(second.getDeadline());
-
-        if (deadlineComparison != 0) {
-            return deadlineComparison;
-        }
-
-        int timeComparison = first.getRequestTime()
-                .compareTo(second.getRequestTime());
-
-        if (timeComparison != 0) {
-            return timeComparison;
-        }
-
-        return first.getRequestId()
-                .compareTo(second.getRequestId());
+                RequestRanking::compareStaticPriority);
     }
 
     public boolean registerRequest(ReplenishmentRequest request) {
@@ -170,5 +148,9 @@ public class RequestService {
         }
 
         return true;
+    }
+
+    public List<ReplenishmentRequest> getActiveRequests() {
+        return new ArrayList<>(pendingRequests);
     }
 }
