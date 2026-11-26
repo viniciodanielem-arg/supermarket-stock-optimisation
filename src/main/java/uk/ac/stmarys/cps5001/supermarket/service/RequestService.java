@@ -104,4 +104,71 @@ public class RequestService {
     public int getPendingRequestCount() {
         return pendingRequests.size();
     }
+
+    public boolean cancelRequest(String requestId) {
+
+        ReplenishmentRequest request = findRequest(requestId);
+
+        if (request == null || !request.isActive()) {
+            return false;
+        }
+
+        pendingRequests.remove(request);
+
+        request.cancel();
+
+        return true;
+    }
+
+    public boolean updateRequestPriority(String requestId, RequestPriority priority) {
+
+        ReplenishmentRequest request = findRequest(requestId);
+
+        if (request == null || !request.isActive()) {
+            return false;
+        }
+
+        if (priority == null) {
+            throw new IllegalArgumentException(
+                    "Priority is required.");
+        }
+
+        pendingRequests.remove(request);
+
+        request.setPriority(priority);
+
+        pendingRequests.offer(request);
+
+        return true;
+    }
+
+    public boolean updateExpectedDemand(String requestId, double expectedDemand) {
+
+        ReplenishmentRequest request = findRequest(requestId);
+
+        if (request == null || !request.isActive()) {
+            return false;
+        }
+
+        request.setExpectedDemand(expectedDemand);
+
+        return true;
+    }
+
+    public boolean fulfilRequest(String requestId, int quantity) {
+
+        ReplenishmentRequest request = findRequest(requestId);
+
+        if (request == null || !request.isActive()) {
+            return false;
+        }
+
+        request.fulfil(quantity);
+
+        if (!request.isActive()) {
+            pendingRequests.remove(request);
+        }
+
+        return true;
+    }
 }
