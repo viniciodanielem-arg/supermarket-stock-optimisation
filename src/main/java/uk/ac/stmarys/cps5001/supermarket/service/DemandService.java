@@ -2,9 +2,13 @@ package uk.ac.stmarys.cps5001.supermarket.service;
 
 import uk.ac.stmarys.cps5001.supermarket.model.*;
 import uk.ac.stmarys.cps5001.supermarket.algorithm.DemandAnalysis;
+import uk.ac.stmarys.cps5001.supermarket.algorithm.MergeSort;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.*;
+
 
 public class DemandService {
 
@@ -153,5 +157,190 @@ public class DemandService {
                 getDemandHistory(storeId, productCode),
                 endDate,
                 windowDays);
+    }
+
+    public List<RankedDemand> rankProductsByDemand(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        return rankDemand(startDate, endDate, true);
+    }
+
+    public List<RankedDemand> rankStoresByDemand(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        return rankDemand(startDate, endDate, false);
+    }
+
+    private List<RankedDemand> rankDemand(
+            LocalDate startDate,
+            LocalDate endDate,
+            boolean rankProducts) {
+
+        if (startDate == null || endDate == null
+                || startDate.isAfter(endDate)) {
+
+            throw new IllegalArgumentException(
+                    "Invalid date range.");
+        }
+
+        Map<String, Long> totals = new HashMap<>();
+
+        for (StoreProductKey key : demandHistory.keySet()) {
+
+            if (inventoryService.findStore(key.storeId()) == null
+                    || inventoryService.findProduct(
+                            key.productCode()) == null) {
+
+                continue;
+            }
+
+            DemandStatistics statistics = getDemandStatistics(
+                    key.storeId(),
+                    key.productCode(),
+                    startDate,
+                    endDate);
+
+            if (statistics.observationCount() == 0) {
+                continue;
+            }
+
+            String id;
+
+            if (rankProducts) {
+                id = key.productCode();
+            } else {
+                id = key.storeId();
+            }
+
+            totals.merge(
+                    id,
+                    statistics.totalDemand(),
+                    Math::addExact);
+        }
+
+        List<RankedDemand> rankings = new ArrayList<>();
+
+        for (Map.Entry<String, Long> entry : totals.entrySet()) {
+
+            rankings.add(new RankedDemand(
+                    entry.getKey(),
+                    entry.getValue()));
+        }
+
+        return MergeSort.sort(rankings, (first, second) -> {
+
+            int comparison = Long.compare(
+                    second.totalDemand(),
+                    first.totalDemand());
+
+            if (comparison != 0) {
+                return comparison;
+            }
+
+            return first.id().compareTo(second.id());
+        });
+    }
+
+    public List<String> findConsistentlyHighDemandStores(
+            String productCode,
+            LocalDate startDate,
+            LocalDate endDate,
+            long threshold,
+            double minimumFrequency,
+            int minimumObservations) {
+
+        if (threshold <= 0
+                || !Double.isFinite(minimumFrequency)
+                || minimumFrequency < 0
+                || minimumFrequency > 1
+                || minimumObservations <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Invalid demand analysis parameters.");
+        }
+
+        if (startDate == null || endDate == null
+                || startDate.isAfter(endDate)) {
+
+            throw new IllegalArgumentException(
+                    "Invalid date range.");
+        }
+
+        List<String> result = new ArrayList<>();
+
+        for (Store store : inventoryService.getStores()) {
+
+            NavigableMap<LocalDate, Long> history = getDemandBetween(
+                    store.getLocationId(),
+                    productCode,
+                    startDate,
+                    endDate);
+
+            if (history.size() < minimumObservations) {
+                continue;
+            }
+
+            double frequency = DemandAnalysis.calculateHighDemandFrequency(
+                    history, threshold);
+
+            if (frequency >= minimumFrequency) {
+                result.add(store.getLocationId());
+            }
+        }
+
+        return MergeSort.sort(
+                result, Comparator.naturalOrder());
+    }
+
+    public Map<DayOfWeek, Double> getWeeklyDemandPattern(
+            String storeId,
+            String productCode) {
+
+        return DemandAnalysis.calculateWeeklyPattern(
+                getDemandHistory(storeId, productCode));
+    }
+
+    public Map<Month, Double> getMonthlyDemandPattern(
+            String storeId,
+            String productCode) {
+
+        return DemandAnalysis.calculateMonthlyPattern(
+                getDemandHistory(storeId, productCode));
+    }
+
+    public List<StoreProductKey> findDemandSpikes(
+            LocalDate date,
+            int baselineDays,
+            double multiplier,
+            int minimumObservations) {
+
+        List<StoreProductKey> spikes = new ArrayList<>();
+
+        for (StoreProductKey key : demandHistory.keySet()) {
+
+            if (inventoryService.findStore(key.storeId()) == null
+                    || inventoryService.findProduct(
+                            key.productCode()) == null) {
+
+                continue;
+            }
+
+            if (DemandAnalysis.isDemandSpike(
+                    demandHistory.get(key),
+                    date,
+                    baselineDays,
+                    multiplier,
+                    minimumObservations)) {
+
+                spikes.add(key);
+            }
+        }
+
+        return MergeSort.sort(
+                spikes,
+                Comparator.comparing(StoreProductKey::storeId)
+                        .thenComparing(StoreProductKey::productCode));
     }
 }
