@@ -9,7 +9,6 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.util.*;
 
-
 public class DemandService {
 
     private final InventoryService inventoryService;
@@ -343,4 +342,106 @@ public class DemandService {
                 Comparator.comparing(StoreProductKey::storeId)
                         .thenComparing(StoreProductKey::productCode));
     }
+
+    public List<ShortagePrediction> predictShortages(
+            LocalDate endDate,
+            int historyWindowDays,
+            int forecastDays,
+            int minimumObservations) {
+
+        if (endDate == null
+                || historyWindowDays <= 0
+                || forecastDays <= 0
+                || minimumObservations <= 0
+                || minimumObservations > historyWindowDays) {
+
+            throw new IllegalArgumentException(
+                    "Invalid forecasting parameters.");
+        }
+
+        List<ShortagePrediction> predictions = new ArrayList<>();
+
+        LocalDate startDate = endDate.minusDays(historyWindowDays - 1L);
+
+        for (StoreProductKey key : demandHistory.keySet()) {
+
+            Store store = inventoryService.findStore(
+                    key.storeId());
+
+            if (store == null || inventoryService.findProduct(
+                    key.productCode()) == null) {
+
+                continue;
+            }
+
+            DemandStatistics statistics = getDemandStatistics(
+                    key.storeId(),
+                    key.productCode(),
+                    startDate,
+                    endDate);
+
+            if (statistics.observationCount() < minimumObservations) {
+
+                continue;
+            }
+
+            double dailyDemand = statistics.averageDemand();
+
+            if (dailyDemand <= 0) {
+                continue;
+            }
+
+            int currentStock = store.getStock(
+                    key.productCode());
+
+            double predictedDemand = dailyDemand * forecastDays;
+
+            double predictedShortage = Math.max(
+                    0, predictedDemand - currentStock);
+
+            if (predictedShortage > 0) {
+
+                double daysRemaining = currentStock / dailyDemand;
+
+                predictions.add(new ShortagePrediction(
+                        key.storeId(),
+                        key.productCode(),
+                        currentStock,
+                        dailyDemand,
+                        predictedDemand,
+                        predictedShortage,
+                        daysRemaining));
+            }
+        }
+
+        return MergeSort.sort(predictions, (first, second) -> {
+
+            int comparison = Double.compare(
+                    first.daysOfStockRemaining(),
+                    second.daysOfStockRemaining());
+
+            if (comparison != 0) {
+                return comparison;
+            }
+
+            comparison = Double.compare(
+                    second.predictedShortage(),
+                    first.predictedShortage());
+
+            if (comparison != 0) {
+                return comparison;
+            }
+
+            comparison = first.storeId().compareTo(
+                    second.storeId());
+
+            if (comparison != 0) {
+                return comparison;
+            }
+
+            return first.productCode().compareTo(
+                    second.productCode());
+        });
+    }
+
 }

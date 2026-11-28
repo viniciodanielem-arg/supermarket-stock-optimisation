@@ -1,6 +1,7 @@
 package uk.ac.stmarys.cps5001.supermarket.service;
 
 import uk.ac.stmarys.cps5001.supermarket.model.*;
+import uk.ac.stmarys.cps5001.supermarket.algorithm.MergeSort;
 
 import java.util.*;
 
@@ -191,7 +192,7 @@ public class InventoryService {
 
         centre.setStock(productCode, quantity);
 
-        updateAvailabilityIndex(centreId, productCode, quantity);                               
+        updateAvailabilityIndex(centreId, productCode, quantity);
     }
 
     private void updateAvailabilityIndex(String centreId, String productCode, int quantity) {
@@ -433,5 +434,49 @@ public class InventoryService {
         updateDistributionCentreStock(
                 centreId, productCode, newStock);
     }
-}
 
+    public List<StoreShortage> rankStoresByShortage() {
+
+        List<StoreShortage> shortages = new ArrayList<>();
+
+        for (Store store : stores.values()) {
+
+            long totalShortage = 0;
+            int affectedProducts = 0;
+
+            for (String productCode : store.getStockRequirements().keySet()) {
+
+                int shortage = store.getStockShortage(productCode);
+
+                if (shortage > 0) {
+
+                    totalShortage = Math.addExact(
+                            totalShortage, shortage);
+
+                    affectedProducts++;
+                }
+            }
+
+            if (totalShortage > 0) {
+
+                shortages.add(new StoreShortage(
+                        store.getLocationId(),
+                        totalShortage,
+                        affectedProducts));
+            }
+        }
+
+        return MergeSort.sort(shortages, (first, second) -> {
+
+            int comparison = Long.compare(
+                    second.totalShortage(),
+                    first.totalShortage());
+
+            if (comparison != 0) {
+                return comparison;
+            }
+
+            return first.storeId().compareTo(second.storeId());
+        });
+    }
+}
