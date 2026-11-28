@@ -43,3 +43,25 @@ Developed three allocation strategies: FCFS, static priority and adaptive priori
 Used a HashMap with composite store-product keys to identify affected requests and lazy invalidation to update priority queue entries without expensive arbitrary removals.
 
 Added 36 unit tests covering sorting, scoring, stock conservation, allocation strategies and dynamic reprioritisation. The adaptive allocation test demonstrates how updating scores during allocation can improve stock distribution between competing stores.
+
+## 27/11/2026 — Historical demand analysis and ranking
+
+Implemented historical demand tracking using a HashMap with composite store-product keys and TreeMaps to store daily demand in chronological order. This allows efficient retrieval of demand records within specific date ranges without scanning the entire history.
+
+Developed algorithms for calculating demand statistics, moving averages and percentage growth between consecutive periods. Missing observations are excluded from averages rather than treated as zero demand.
+
+Reused the custom merge sort algorithm to rank products and stores by total demand. Added frequency analysis to identify stores experiencing consistently high demand.
+
+Implemented weekly and monthly demand analysis using EnumMaps to group observations by weekday and month. Also developed a spike detection algorithm that compares daily demand against a historical average using a configurable threshold.
+
+The forecasting methods are intentionally simple and computationally efficient, although their accuracy depends on the quantity and quality of historical data.
+
+Next steps: implement emerging stock shortage predictions, rank stores by replenishment requirements, integrate historical demand into adaptive allocation and test the demand analysis subsystem.
+
+## 28/11/2026 — Shortage prediction and historical demand integration
+
+Implemented emerging stock shortage predictions using moving average forecasts and current stock levels. Predictions are ranked by estimated stock coverage and shortage severity. Also added store rankings based on total outstanding stock requirements.
+
+Integrated historical demand into adaptive allocation using a seven-day moving average with a minimum of three observations. Used method overloading to preserve compatibility with the existing allocation and scoring methods without modifying the original expected demand.
+
+Added 26 unit tests covering historical demand storage, forecasting, ranking, periodic patterns, spike detection, shortage prediction and integration with adaptive allocation.

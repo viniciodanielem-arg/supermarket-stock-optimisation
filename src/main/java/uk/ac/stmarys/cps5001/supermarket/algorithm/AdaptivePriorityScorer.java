@@ -15,10 +15,25 @@ public class AdaptivePriorityScorer {
 
     private static final double DEADLINE_WINDOW_HOURS = 24.0;
 
+    // Original method, preserved for compatibility
     public static double calculateScore(
             ReplenishmentRequest request,
             Store store,
             LocalDateTime currentTime) {
+
+        return calculateScore(
+                request,
+                store,
+                currentTime,
+                request.getExpectedDemand());
+    }
+
+    // Overloaded method supporting historical demand
+    public static double calculateScore(
+            ReplenishmentRequest request,
+            Store store,
+            LocalDateTime currentTime,
+            double effectiveDemand) {
 
         String productCode = request.getProductCode();
 
@@ -33,7 +48,7 @@ public class AdaptivePriorityScorer {
                 currentStock, requiredStock);
 
         double demandScore = calculateDemandScore(
-                currentStock, request.getExpectedDemand());
+                currentStock, effectiveDemand);
 
         double deadlineScore = calculateDeadlineScore(
                 request, currentTime);

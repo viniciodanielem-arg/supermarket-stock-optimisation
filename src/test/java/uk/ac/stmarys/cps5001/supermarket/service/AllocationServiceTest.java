@@ -70,22 +70,20 @@ class AllocationServiceTest {
             RequestPriority priority,
             int minutesAfterStart) {
 
-        LocalDateTime requestTime =
-                currentTime.plusMinutes(minutesAfterStart);
+        LocalDateTime requestTime = currentTime.plusMinutes(minutesAfterStart);
 
         Store store = inventory.findStore(storeId);
 
-        ReplenishmentRequest request =
-                new ReplenishmentRequest(
-                        requestId,
-                        storeId,
-                        productCode,
-                        quantity,
-                        store.getStock(productCode),
-                        quantity,
-                        priority,
-                        requestTime,
-                        requestTime.plusHours(12));
+        ReplenishmentRequest request = new ReplenishmentRequest(
+                requestId,
+                storeId,
+                productCode,
+                quantity,
+                store.getStock(productCode),
+                quantity,
+                priority,
+                requestTime,
+                requestTime.plusHours(12));
 
         requests.registerRequest(request);
 
@@ -252,8 +250,7 @@ class AllocationServiceTest {
 
         allocation.allocateRequest("REQ001", currentTime);
 
-        int totalStock =
-                centreA.getStock("P001")
+        int totalStock = centreA.getStock("P001")
                 + centreB.getStock("P001")
                 + storeA.getStock("P001")
                 + storeB.getStock("P001");
@@ -434,8 +431,7 @@ class AllocationServiceTest {
                 AllocationStrategy.ADAPTIVE_PRIORITY,
                 currentTime);
 
-        List<AllocationRecord> history =
-                allocation.getAllocationHistory();
+        List<AllocationRecord> history = allocation.getAllocationHistory();
 
         assertEquals(2, history.size());
 
@@ -477,8 +473,7 @@ class AllocationServiceTest {
     @Test
     void emptyBatchAllocatesNothing() {
 
-        for (AllocationStrategy strategy :
-                AllocationStrategy.values()) {
+        for (AllocationStrategy strategy : AllocationStrategy.values()) {
 
             assertEquals(0L, allocation.allocatePendingRequests(
                     strategy, currentTime));
@@ -497,8 +492,7 @@ class AllocationServiceTest {
 
         allocation.allocateRequest("REQ001", currentTime);
 
-        AllocationRecord record =
-                allocation.getAllocationHistory().get(0);
+        AllocationRecord record = allocation.getAllocationHistory().get(0);
 
         assertEquals("REQ001", record.getRequestId());
         assertEquals("DC001", record.getCentreId());
@@ -507,4 +501,54 @@ class AllocationServiceTest {
         assertEquals(50, record.getQuantity());
         assertEquals(currentTime, record.getAllocationTime());
     }
+
+    @Test
+void historicalDemandInfluencesAdaptiveAllocation() {
+
+    DemandService demand = new DemandService(inventory);
+
+    allocation = new AllocationService(
+            inventory, requests, demand);
+
+    inventory.updateDistributionCentreStock(
+            "DC001", "P001", 100);
+
+    inventory.updateStoreStock("S001", "P001", 50);
+    inventory.updateStoreStock("S002", "P001", 50);
+
+    inventory.updateStoreRequirement("S001", "P001", 100);
+    inventory.updateStoreRequirement("S002", "P001", 100);
+
+    for (int i = 1; i <= 7; i++) {
+
+        demand.recordDemand(new DemandRecord(
+                "S002",
+                "P001",
+                currentTime.toLocalDate().minusDays(i),
+                300));
+    }
+
+    ReplenishmentRequest first = registerRequest(
+            "REQ001", "S001", "P001",
+            100, RequestPriority.HIGH, 0);
+
+    ReplenishmentRequest second = registerRequest(
+            "REQ002", "S002", "P001",
+            100, RequestPriority.HIGH, 0);
+
+    allocation.allocatePendingRequests(
+            AllocationStrategy.ADAPTIVE_PRIORITY,
+            currentTime);
+
+    assertEquals(RequestStatus.PENDING, first.getStatus());
+
+    assertEquals(RequestStatus.FULFILLED, second.getStatus());
+
+    assertEquals("REQ002",
+            allocation.getAllocationHistory()
+                    .get(0).getRequestId());
+
+    assertEquals(100.0,
+            second.getExpectedDemand(), 0.000001);
+}
 }
