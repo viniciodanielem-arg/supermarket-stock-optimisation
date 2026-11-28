@@ -8,25 +8,38 @@ import uk.ac.stmarys.cps5001.supermarket.algorithm.AdaptivePriorityScorer;
 import uk.ac.stmarys.cps5001.supermarket.algorithm.ScoredRequest;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 
 public class AllocationService {
 
     private final InventoryService inventoryService;
     private final RequestService requestService;
+    private final DemandService demandService;
 
     private final List<AllocationRecord> allocationHistory;
 
-    public AllocationService(InventoryService inventoryService,
+    public AllocationService(
+            InventoryService inventoryService,
             RequestService requestService) {
 
+        this(inventoryService, requestService, null);
+    }
+
+    public AllocationService(
+            InventoryService inventoryService,
+            RequestService requestService,
+            DemandService demandService) {
+
         if (inventoryService == null || requestService == null) {
+
             throw new IllegalArgumentException(
                     "Inventory and request services are required.");
         }
 
         this.inventoryService = inventoryService;
         this.requestService = requestService;
+        this.demandService = demandService;
 
         this.allocationHistory = new ArrayList<>();
     }
@@ -299,9 +312,43 @@ public class AllocationService {
         versions.put(requestId, version);
 
         double score = AdaptivePriorityScorer.calculateScore(
-                request, store, allocationTime);
+                request,
+                store,
+                allocationTime,
+                calculateEffectiveDemand(request, allocationTime));
 
         rankedRequests.offer(new ScoredRequest(
                 request, score, version));
+    }
+
+    private double calculateEffectiveDemand(
+            ReplenishmentRequest request,
+            LocalDateTime currentTime) {
+
+        double expectedDemand = request.getExpectedDemand();
+
+        if (demandService == null) {
+            return expectedDemand;
+        }
+
+        LocalDate endDate =
+                currentTime.toLocalDate().minusDays(1);
+
+        LocalDate startDate = endDate.minusDays(6);
+
+        DemandStatistics statistics =
+                demandService.getDemandStatistics(
+                        request.getStoreId(),
+                        request.getProductCode(),
+                        startDate,
+                        endDate);
+
+        if (statistics.observationCount() < 3) {
+            return expectedDemand;
+        }
+
+        return Math.max(
+                expectedDemand,
+                statistics.averageDemand());
     }
 }
