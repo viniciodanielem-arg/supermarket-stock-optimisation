@@ -65,3 +65,15 @@ Implemented emerging stock shortage predictions using moving average forecasts a
 Integrated historical demand into adaptive allocation using a seven-day moving average with a minimum of three observations. Used method overloading to preserve compatibility with the existing allocation and scoring methods without modifying the original expected demand.
 
 Added 26 unit tests covering historical demand storage, forecasting, ranking, periodic patterns, spike detection, shortage prediction and integration with adaptive allocation.
+
+## 29/11/2026 — Console application and demonstration data
+
+Started developing a menu-driven console interface to provide access to the existing inventory, replenishment, allocation and demand analysis services.
+
+Implemented a reusable input validation class to handle invalid numerical inputs, empty strings and incorrect date formats.
+
+Created a synthetic demonstration dataset containing two distribution centres, three supermarkets, five products and 28 days of historical demand. Deliberately introduced limited stock availability, increased weekend demand and an unusual demand spike to demonstrate the optimisation algorithms under different conditions.
+
+Implemented the main menu and system overview, and connected the existing services through the application entry point.
+
+Next steps: complete the functional submenus, manually test the application and begin performance benchmarking.
