@@ -190,11 +190,80 @@ public class ConsoleUI {
     }
 
     private void requestMenu() {
-        System.out.println("Replenishment requests");
+
+        while (true) {
+
+            printHeading("REPLENISHMENT REQUESTS");
+
+            System.out.println("1. Display all requests");
+            System.out.println("2. Display active requests");
+            System.out.println("3. Register new request");
+            System.out.println("4. Cancel request");
+            System.out.println("5. Update request priority");
+            System.out.println("6. Update expected demand");
+            System.out.println("7. View next priority request");
+            System.out.println("0. Return to main menu");
+
+            int choice = input.readInt(
+                    "\nSelect an option: ", 0, 7);
+
+            switch (choice) {
+
+                case 1 -> displayRequests(requests.getRequests());
+                case 2 -> displayRequests(requests.getActiveRequests());
+                case 3 -> registerRequest();
+                case 4 -> cancelRequest();
+                case 5 -> updateRequestPriority();
+                case 6 -> updateExpectedDemand();
+                case 7 -> displayNextRequest();
+
+                case 0 -> {
+                    return;
+                }
+            }
+        }
     }
 
     private void allocationMenu() {
-        System.out.println("Stock allocation");
+
+        while (true) {
+
+            printHeading("STOCK ALLOCATION");
+
+            System.out.println("1. Allocate individual request");
+            System.out.println("2. Process requests using FCFS");
+            System.out.println("3. Process requests using static priority");
+            System.out.println("4. Process requests using adaptive priority");
+            System.out.println("5. Display allocation history");
+            System.out.println("6. Display outstanding requests");
+            System.out.println("0. Return to main menu");
+
+            int choice = input.readInt(
+                    "\nSelect an option: ", 0, 6);
+
+            switch (choice) {
+
+                case 1 -> allocateIndividualRequest();
+
+                case 2 -> processAllocation(
+                        AllocationStrategy.FIRST_COME_FIRST_SERVED);
+
+                case 3 -> processAllocation(
+                        AllocationStrategy.STATIC_PRIORITY);
+
+                case 4 -> processAllocation(
+                        AllocationStrategy.ADAPTIVE_PRIORITY);
+
+                case 5 -> displayAllocationHistory();
+
+                case 6 -> displayRequests(
+                        requests.getActiveRequests());
+
+                case 0 -> {
+                    return;
+                }
+            }
+        }
     }
 
     private void demandMenu() {
@@ -550,5 +619,327 @@ public class ConsoleUI {
 
             System.out.println("Location could not be removed.");
         }
+    }
+
+    private void displayRequests(
+            Collection<ReplenishmentRequest> requestList) {
+
+        if (requestList.isEmpty()) {
+
+            System.out.println("No requests found.");
+            return;
+        }
+
+        System.out.printf(
+                "%-10s %-8s %-8s %10s %10s %10s %-10s %-22s %-20s%n",
+                "Request", "Store", "Product",
+                "Requested", "Fulfilled", "Remaining",
+                "Priority", "Status", "Deadline");
+
+        for (ReplenishmentRequest request : requestList) {
+
+            System.out.printf(
+                    "%-10s %-8s %-8s %10d %10d %10d %-10s %-22s %-20s%n",
+                    request.getRequestId(),
+                    request.getStoreId(),
+                    request.getProductCode(),
+                    request.getRequestedQuantity(),
+                    request.getFulfilledQuantity(),
+                    request.getRemainingQuantity(),
+                    request.getPriority(),
+                    request.getStatus(),
+                    request.getDeadline());
+        }
+    }
+
+    private RequestPriority selectPriority() {
+
+        System.out.println("1. LOW");
+        System.out.println("2. MEDIUM");
+        System.out.println("3. HIGH");
+        System.out.println("4. URGENT");
+
+        int choice = input.readInt(
+                "Select priority: ", 1, 4);
+
+        return switch (choice) {
+
+            case 1 -> RequestPriority.LOW;
+            case 2 -> RequestPriority.MEDIUM;
+            case 3 -> RequestPriority.HIGH;
+            case 4 -> RequestPriority.URGENT;
+
+            default -> throw new IllegalArgumentException(
+                    "Invalid priority.");
+        };
+    }
+
+    private void registerRequest() {
+
+        printHeading("REGISTER REPLENISHMENT REQUEST");
+
+        String requestId = input.readString("Request ID: ");
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        Store store = inventory.findStore(storeId);
+
+        if (store == null) {
+
+            System.out.println("Store not found.");
+            return;
+        }
+
+        if (inventory.findProduct(productCode) == null) {
+
+            System.out.println("Product not found.");
+            return;
+        }
+
+        if (requests.findRequest(requestId) != null) {
+
+            System.out.println("Request ID already exists.");
+            return;
+        }
+
+        int quantity = input.readInt(
+                "Requested quantity: ", 1, Integer.MAX_VALUE);
+
+        double expectedDemand = input.readDouble(
+                "Expected daily demand: ", 0.0);
+
+        RequestPriority priority = selectPriority();
+
+        LocalDateTime requestTime = LocalDateTime.now();
+
+        LocalDateTime deadline = input.readDateTime(
+                "Deadline (YYYY-MM-DD HH:MM): ");
+
+        int currentStock = store.getStock(productCode);
+
+        ReplenishmentRequest request = new ReplenishmentRequest(
+                requestId,
+                storeId,
+                productCode,
+                quantity,
+                currentStock,
+                expectedDemand,
+                priority,
+                requestTime,
+                deadline);
+
+        if (requests.registerRequest(request)) {
+
+            System.out.println("Request registered successfully.");
+
+        } else {
+
+            System.out.println("Request could not be registered.");
+        }
+    }
+
+    private void cancelRequest() {
+
+        String requestId = input.readString("Request ID: ");
+
+        if (requests.cancelRequest(requestId)) {
+
+            System.out.println("Request cancelled successfully.");
+
+        } else {
+
+            System.out.println(
+                    "Request not found or no longer active.");
+        }
+    }
+
+    private void updateRequestPriority() {
+
+        String requestId = input.readString("Request ID: ");
+
+        RequestPriority priority = selectPriority();
+
+        if (requests.updateRequestPriority(requestId, priority)) {
+
+            System.out.println("Request priority updated.");
+
+        } else {
+
+            System.out.println(
+                    "Request not found or no longer active.");
+        }
+    }
+
+    private void updateExpectedDemand() {
+
+        String requestId = input.readString("Request ID: ");
+
+        double expectedDemand = input.readDouble(
+                "New expected daily demand: ", 0.0);
+
+        if (requests.updateExpectedDemand(
+                requestId, expectedDemand)) {
+
+            System.out.println("Expected demand updated.");
+
+        } else {
+
+            System.out.println(
+                    "Request not found or no longer active.");
+        }
+    }
+
+    private void displayNextRequest() {
+
+        ReplenishmentRequest request = requests.peekNextRequest();
+
+        if (request == null) {
+
+            System.out.println("No active requests.");
+            return;
+        }
+
+        System.out.println("Next request by static priority:");
+
+        displayRequests(List.of(request));
+    }
+
+    private void allocateIndividualRequest() {
+
+        String requestId = input.readString("Request ID: ");
+
+        ReplenishmentRequest request = requests.findRequest(requestId);
+
+        if (request == null || !request.isActive()) {
+
+            System.out.println(
+                    "Request not found or no longer active.");
+
+            return;
+        }
+
+        int allocated = allocation.allocateRequest(
+                requestId, LocalDateTime.now());
+
+        System.out.println("Units allocated: " + allocated);
+
+        System.out.println("Remaining quantity: "
+                + request.getRemainingQuantity());
+
+        System.out.println("Request status: "
+                + request.getStatus());
+    }
+
+    private void processAllocation(AllocationStrategy strategy) {
+
+        printHeading("PROCESS REPLENISHMENT REQUESTS");
+
+        System.out.println("Selected strategy: " + strategy);
+
+        List<ReplenishmentRequest> activeRequests = requests.getActiveRequests();
+
+        if (activeRequests.isEmpty()) {
+
+            System.out.println("No active requests.");
+            return;
+        }
+
+        long outstandingBefore = 0;
+
+        for (ReplenishmentRequest request : activeRequests) {
+
+            outstandingBefore += request.getRemainingQuantity();
+        }
+
+        System.out.println("Active requests: "
+                + activeRequests.size());
+
+        System.out.println("Outstanding units: "
+                + outstandingBefore);
+
+        String confirmation = input.readString(
+                "Process requests? (yes/no): ");
+
+        if (!confirmation.equalsIgnoreCase("yes")) {
+
+            System.out.println("Operation cancelled.");
+            return;
+        }
+
+        long allocated = allocation.allocatePendingRequests(
+                strategy, LocalDateTime.now());
+
+        long outstandingAfter = 0;
+
+        for (ReplenishmentRequest request : requests.getActiveRequests()) {
+
+            outstandingAfter += request.getRemainingQuantity();
+        }
+
+        double fulfilmentRate = outstandingBefore == 0
+                ? 0.0
+                : allocated * 100.0 / outstandingBefore;
+
+        printHeading("ALLOCATION RESULTS");
+
+        System.out.printf("%-30s %d%n",
+                "Outstanding units before:", outstandingBefore);
+
+        System.out.printf("%-30s %d%n",
+                "Units allocated:", allocated);
+
+        System.out.printf("%-30s %d%n",
+                "Outstanding units after:", outstandingAfter);
+
+        System.out.printf("%-30s %.2f%%%n",
+                "Batch fulfilment rate:", fulfilmentRate);
+
+        System.out.printf("%-30s %d%n",
+                "Remaining active requests:",
+                requests.getPendingRequestCount());
+
+        System.out.println("\nUpdated request statuses:");
+
+        displayRequests(activeRequests);
+    }
+
+    private void displayAllocationHistory() {
+
+        List<AllocationRecord> history = allocation.getAllocationHistory();
+
+        if (history.isEmpty()) {
+
+            System.out.println("No allocations recorded.");
+            return;
+        }
+
+        printHeading("ALLOCATION HISTORY");
+
+        System.out.printf(
+                "%-10s %-10s %-10s %-10s %10s %-25s%n",
+                "Request", "Centre", "Store",
+                "Product", "Quantity", "Allocation time");
+
+        long totalQuantity = 0;
+
+        for (AllocationRecord record : history) {
+
+            System.out.printf(
+                    "%-10s %-10s %-10s %-10s %10d %-25s%n",
+                    record.getRequestId(),
+                    record.getCentreId(),
+                    record.getStoreId(),
+                    record.getProductCode(),
+                    record.getQuantity(),
+                    record.getAllocationTime());
+
+            totalQuantity += record.getQuantity();
+        }
+
+        System.out.println("\nTotal allocation records: "
+                + history.size());
+
+        System.out.println("Total units allocated: "
+                + totalQuantity);
     }
 }
