@@ -105,3 +105,51 @@ Verified stock conservation during allocation, partial request fulfilment under 
 Tested dynamic priority changes, request cancellation, predictive shortage detection and input validation. Captured screenshots demonstrating key system functionality and successful automated testing.
 
 The main software implementation is now complete. The next stage will focus on empirical performance evaluation, scalability and comparison of alternative allocation and searching algorithms.
+
+## 01/12/2026 — Benchmark infrastructure and workload generation
+
+Created a separate benchmarking package to support empirical evaluation of searching and allocation algorithms.
+
+Implemented a configurable synthetic workload generator using seeded random number generation and a fixed evaluation time. Generated products, distribution centres, supermarkets, sparse inventories, replenishment requests and historical demand observations.
+
+Used a HashSet of composite store-product keys to prevent duplicate inventory and demand initialisation.
+
+Added automated tests to verify workload sizes, reproducibility, scenario independence and input validation.
+
+The benchmarking infrastructure allows competing algorithms to be evaluated using equivalent starting conditions without interference from previous allocation operations.
+
+Next steps: measure indexed and linear searching performance across increasing inventory sizes.
+
+## 01/12/2026 — Indexed and linear search performance evaluation
+
+Implemented automated benchmarks comparing indexed category and stock availability searches against their linear alternatives across increasing dataset sizes.
+
+Used seeded search queries, JVM warm-up rounds, repeated measurements and alternating execution order to improve experimental consistency. Verified that both algorithms returned equivalent results before measuring performance.
+
+Implemented reusable statistical calculations for mean, median, minimum, maximum and standard deviation. Calculated relative speedup and exported experimental results to CSV for subsequent analysis and visualisation.
+
+Added eight automated tests covering statistical accuracy and preservation of original measurement data.
+
+Next steps: evaluate the effectiveness and scalability of the three stock allocation strategies under equivalent workload conditions.
+
+## 01/12/2026 — Allocation effectiveness and scalability evaluation
+
+Implemented comparative benchmarks for FCFS, static priority and adaptive allocation across workloads containing 500, 2,500 and 10,000 replenishment requests.
+
+Used three random seeds, repeated measurements, JVM warm-up and rotating execution order to improve experimental reliability.
+
+Measured execution time, overall fulfilment, priority-weighted fulfilment, urgent request fulfilment and stock shortage reduction. Verified stock conservation and allocation quantity consistency during each experimental run.
+
+Exported individual experimental measurements to CSV for statistical analysis and visualisation. Added five automated tests covering allocation metric calculations.
+
+Next steps: analyse experimental results and complete technical documentation.
+
+## 01/12/2026 — Benchmark results and comparative evaluation
+
+Completed performance experiments for indexed searching and all three allocation strategies.
+
+Indexed category searching achieved speedups of 11.28–20.42×, while indexed availability searching achieved speedups of 2.60–3.21×.
+
+Adaptive allocation consistently achieved the greatest stock shortage reduction, although static priority performed better for urgent and priority-weighted fulfilment. Identified the computational overhead and operational trade-offs associated with adaptive scoring.
+
+Completed the main software implementation and empirical evaluation. Remaining work focuses on technical documentation, visualisation and final submission preparation.
