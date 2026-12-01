@@ -189,6 +189,26 @@ public class ConsoleUI {
         }
     }
 
+    private void displayProducts(Collection<Product> products) {
+
+        if (products.isEmpty()) {
+            System.out.println("No products found.");
+            return;
+        }
+
+        System.out.printf("%-10s %-20s %-15s %-30s%n",
+                "Code", "Product", "Category", "Supplier");
+
+        for (Product product : products) {
+
+            System.out.printf("%-10s %-20s %-15s %-30s%n",
+                    product.getProductCode(),
+                    product.getName(),
+                    product.getCategory(),
+                    product.getSupplier().getName());
+        }
+    }
+
     private void requestMenu() {
 
         while (true) {
@@ -267,30 +287,45 @@ public class ConsoleUI {
     }
 
     private void demandMenu() {
-        System.out.println("Demand analysis");
-    }
 
-    private void shortageMenu() {
-        System.out.println("Shortage predictions");
-    }
+        while (true) {
 
-    private void displayProducts(Collection<Product> products) {
+            printHeading("DEMAND ANALYSIS");
 
-        if (products.isEmpty()) {
-            System.out.println("No products found.");
-            return;
-        }
+            System.out.println("1. Record demand observation");
+            System.out.println("2. Display historical demand");
+            System.out.println("3. Calculate demand statistics");
+            System.out.println("4. Forecast daily demand");
+            System.out.println("5. Calculate demand growth");
+            System.out.println("6. Rank products by demand");
+            System.out.println("7. Rank stores by demand");
+            System.out.println("8. Find consistently high-demand stores");
+            System.out.println("9. Display weekly demand patterns");
+            System.out.println("10. Display monthly demand patterns");
+            System.out.println("11. Detect unusual demand spikes");
+            System.out.println("0. Return to main menu");
 
-        System.out.printf("%-10s %-20s %-15s %-30s%n",
-                "Code", "Product", "Category", "Supplier");
+            int choice = input.readInt(
+                    "\nSelect an option: ", 0, 11);
 
-        for (Product product : products) {
+            switch (choice) {
 
-            System.out.printf("%-10s %-20s %-15s %-30s%n",
-                    product.getProductCode(),
-                    product.getName(),
-                    product.getCategory(),
-                    product.getSupplier().getName());
+                case 1 -> recordDemand();
+                case 2 -> displayDemandHistory();
+                case 3 -> displayDemandStatistics();
+                case 4 -> displayDemandForecast();
+                case 5 -> displayDemandGrowth();
+                case 6 -> displayDemandRanking(true);
+                case 7 -> displayDemandRanking(false);
+                case 8 -> displayHighDemandStores();
+                case 9 -> displayWeeklyPattern();
+                case 10 -> displayMonthlyPattern();
+                case 11 -> displayDemandSpikes();
+
+                case 0 -> {
+                    return;
+                }
+            }
         }
     }
 
@@ -941,5 +976,550 @@ public class ConsoleUI {
 
         System.out.println("Total units allocated: "
                 + totalQuantity);
+    }
+
+    private void recordDemand() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        LocalDate date = input.readDate(
+                "Observation date (YYYY-MM-DD): ");
+
+        int quantity = input.readInt(
+                "Demand quantity: ", 0, Integer.MAX_VALUE);
+
+        demand.recordDemand(new DemandRecord(
+                storeId, productCode, date, quantity));
+
+        System.out.println("Demand observation recorded.");
+
+        System.out.println("Total recorded demand for this day: "
+                + demand.getDailyDemand(
+                        storeId, productCode, date));
+    }
+
+    private void displayDemandHistory() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        LocalDate startDate = input.readDate("Start date: ");
+        LocalDate endDate = input.readDate("End date: ");
+
+        NavigableMap<LocalDate, Long> history = demand.getDemandBetween(
+                storeId, productCode,
+                startDate, endDate);
+
+        if (history.isEmpty()) {
+
+            System.out.println("No demand observations found.");
+            return;
+        }
+
+        System.out.printf("%-15s %15s%n",
+                "Date", "Demand");
+
+        for (Map.Entry<LocalDate, Long> entry : history.entrySet()) {
+
+            System.out.printf("%-15s %15d%n",
+                    entry.getKey(),
+                    entry.getValue());
+        }
+    }
+
+    private void displayDemandStatistics() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        LocalDate startDate = input.readDate("Start date: ");
+        LocalDate endDate = input.readDate("End date: ");
+
+        DemandStatistics statistics = demand.getDemandStatistics(
+                storeId, productCode,
+                startDate, endDate);
+
+        if (statistics.observationCount() == 0) {
+
+            System.out.println("No demand observations found.");
+            return;
+        }
+
+        printHeading("DEMAND STATISTICS");
+
+        System.out.printf("%-25s %d%n",
+                "Total demand:", statistics.totalDemand());
+
+        System.out.printf("%-25s %.2f%n",
+                "Average daily demand:", statistics.averageDemand());
+
+        System.out.printf("%-25s %d%n",
+                "Minimum daily demand:", statistics.minimumDemand());
+
+        System.out.printf("%-25s %d%n",
+                "Maximum daily demand:", statistics.maximumDemand());
+
+        System.out.printf("%-25s %d%n",
+                "Recorded observations:", statistics.observationCount());
+    }
+
+    private void displayDemandForecast() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        LocalDate endDate = input.readDate(
+                "Historical window end date: ");
+
+        int windowDays = input.readInt(
+                "Historical window (days): ", 1, 3650);
+
+        int forecastDays = input.readInt(
+                "Forecast horizon (days): ", 1, 3650);
+
+        LocalDate startDate = endDate.minusDays(windowDays - 1L);
+
+        DemandStatistics statistics = demand.getDemandStatistics(
+                storeId, productCode,
+                startDate, endDate);
+
+        if (statistics.observationCount() == 0) {
+
+            System.out.println("Insufficient historical demand data.");
+            return;
+        }
+
+        double dailyForecast = demand.forecastDailyDemand(
+                storeId, productCode, endDate, windowDays);
+
+        printHeading("DEMAND FORECAST");
+
+        System.out.printf("Forecast daily demand: %.2f units%n",
+                dailyForecast);
+
+        System.out.printf("Predicted demand over %d days: %.2f units%n",
+                forecastDays, dailyForecast * forecastDays);
+
+        System.out.println("Historical observations used: "
+                + statistics.observationCount());
+
+        System.out.println(
+                "Forecast assumes demand remains approximately constant.");
+    }
+
+    private void displayDemandGrowth() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        LocalDate endDate = input.readDate("End date: ");
+
+        int windowDays = input.readInt(
+                "Comparison window (days): ", 1, 3650);
+
+        OptionalDouble growth = demand.getDemandGrowth(
+                storeId, productCode, endDate, windowDays);
+
+        if (growth.isEmpty()) {
+
+            System.out.println(
+                    "Growth cannot be calculated from available data.");
+
+            return;
+        }
+
+        double percentage = growth.getAsDouble();
+
+        System.out.printf("Demand growth: %+.2f%%%n", percentage);
+
+        if (percentage > 0) {
+
+            System.out.println("Demand is increasing.");
+
+        } else if (percentage < 0) {
+
+            System.out.println("Demand is decreasing.");
+
+        } else {
+
+            System.out.println("Demand is unchanged.");
+        }
+    }
+
+    private void displayDemandRanking(boolean rankProducts) {
+
+        LocalDate startDate = input.readDate("Start date: ");
+        LocalDate endDate = input.readDate("End date: ");
+
+        List<RankedDemand> rankings;
+
+        if (rankProducts) {
+
+            rankings = demand.rankProductsByDemand(
+                    startDate, endDate);
+
+            printHeading("PRODUCT DEMAND RANKING");
+
+        } else {
+
+            rankings = demand.rankStoresByDemand(
+                    startDate, endDate);
+
+            printHeading("STORE DEMAND RANKING");
+        }
+
+        if (rankings.isEmpty()) {
+
+            System.out.println("No demand rankings available.");
+            return;
+        }
+
+        System.out.printf("%-6s %-10s %-30s %15s%n",
+                "Rank", "ID", "Name", "Total demand");
+
+        int position = 1;
+
+        for (RankedDemand entry : rankings) {
+
+            String name;
+
+            if (rankProducts) {
+
+                name = inventory.findProduct(entry.id()).getName();
+
+            } else {
+
+                name = inventory.findStore(entry.id()).getName();
+            }
+
+            System.out.printf("%-6d %-10s %-30s %15d%n",
+                    position,
+                    entry.id(),
+                    name,
+                    entry.totalDemand());
+
+            position++;
+        }
+
+        System.out.println("\nHighest demand: "
+                + rankings.getFirst().id());
+
+        System.out.println("Lowest recorded demand: "
+                + rankings.getLast().id());
+    }
+
+    private void displayHighDemandStores() {
+
+        String productCode = input.readString("Product code: ");
+
+        LocalDate startDate = input.readDate("Start date: ");
+        LocalDate endDate = input.readDate("End date: ");
+
+        int threshold = input.readInt(
+                "Daily high-demand threshold: ",
+                1, Integer.MAX_VALUE);
+
+        int percentage = input.readInt(
+                "Minimum percentage of high-demand days: ",
+                1, 100);
+
+        int minimumObservations = input.readInt(
+                "Minimum recorded observations: ",
+                1, 3650);
+
+        List<String> stores = demand.findConsistentlyHighDemandStores(
+                productCode,
+                startDate,
+                endDate,
+                threshold,
+                percentage / 100.0,
+                minimumObservations);
+
+        if (stores.isEmpty()) {
+
+            System.out.println(
+                    "No stores satisfy the high-demand criteria.");
+
+            return;
+        }
+
+        printHeading("CONSISTENTLY HIGH-DEMAND STORES");
+
+        for (String storeId : stores) {
+
+            Store store = inventory.findStore(storeId);
+
+            System.out.println(storeId + " - " + store.getName());
+        }
+
+        System.out.println("\nMatching stores: " + stores.size());
+    }
+
+    private void displayWeeklyPattern() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        Map<java.time.DayOfWeek, Double> pattern = demand.getWeeklyDemandPattern(
+                storeId, productCode);
+
+        if (pattern.isEmpty()) {
+
+            System.out.println("No weekly demand data available.");
+            return;
+        }
+
+        printHeading("WEEKLY DEMAND PATTERN");
+
+        System.out.printf("%-15s %20s%n",
+                "Day", "Average demand");
+
+        for (var entry : pattern.entrySet()) {
+
+            System.out.printf("%-15s %20.2f%n",
+                    entry.getKey(),
+                    entry.getValue());
+        }
+    }
+
+    private void displayMonthlyPattern() {
+
+        String storeId = input.readString("Store ID: ");
+        String productCode = input.readString("Product code: ");
+
+        Map<java.time.Month, Double> pattern = demand.getMonthlyDemandPattern(
+                storeId, productCode);
+
+        if (pattern.isEmpty()) {
+
+            System.out.println("No monthly demand data available.");
+            return;
+        }
+
+        printHeading("MONTHLY DEMAND PATTERN");
+
+        System.out.printf("%-15s %20s%n",
+                "Month", "Average daily demand");
+
+        for (var entry : pattern.entrySet()) {
+
+            System.out.printf("%-15s %20.2f%n",
+                    entry.getKey(),
+                    entry.getValue());
+        }
+    }
+
+    private void displayDemandSpikes() {
+
+        LocalDate date = input.readDate(
+                "Date to analyse (YYYY-MM-DD): ");
+
+        int baselineDays = input.readInt(
+                "Historical baseline (days): ", 1, 3650);
+
+        double multiplier = input.readDouble(
+                "Spike multiplier (e.g. 1.5): ", 1.01);
+
+        int minimumObservations = input.readInt(
+                "Minimum historical observations: ",
+                1, baselineDays);
+
+        List<StoreProductKey> spikes = demand.findDemandSpikes(
+                date,
+                baselineDays,
+                multiplier,
+                minimumObservations);
+
+        if (spikes.isEmpty()) {
+
+            System.out.println("No unusual demand spikes detected.");
+            return;
+        }
+
+        printHeading("DETECTED DEMAND SPIKES");
+
+        System.out.printf("%-10s %-10s %15s%n",
+                "Store", "Product", "Daily demand");
+
+        for (StoreProductKey key : spikes) {
+
+            long quantity = demand.getDailyDemand(
+                    key.storeId(),
+                    key.productCode(),
+                    date);
+
+            System.out.printf("%-10s %-10s %15d%n",
+                    key.storeId(),
+                    key.productCode(),
+                    quantity);
+        }
+
+        System.out.println("\nDetected spikes: " + spikes.size());
+    }
+
+    private void shortageMenu() {
+
+        while (true) {
+
+            printHeading("STOCK SHORTAGE ANALYSIS");
+
+            System.out.println("1. Display current store shortages");
+            System.out.println("2. Rank stores by stock shortage");
+            System.out.println("3. Predict emerging stock shortages");
+            System.out.println("0. Return to main menu");
+
+            int choice = input.readInt(
+                    "\nSelect an option: ", 0, 3);
+
+            switch (choice) {
+
+                case 1 -> displayStoreShortages();
+                case 2 -> displayStoreShortageRanking();
+                case 3 -> displayShortagePredictions();
+
+                case 0 -> {
+                    return;
+                }
+            }
+        }
+    }
+
+    private void displayStoreShortages() {
+
+        String storeId = input.readString("Store ID: ");
+
+        Store store = inventory.findStore(storeId);
+
+        if (store == null) {
+
+            System.out.println("Store not found.");
+            return;
+        }
+
+        printHeading("CURRENT STOCK SHORTAGES");
+
+        System.out.printf("%-10s %-20s %10s %10s %10s%n",
+                "Code", "Product", "Stock",
+                "Required", "Shortage");
+
+        long totalShortage = 0;
+
+        for (String productCode : store.getStockRequirements().keySet()) {
+
+            int shortage = store.getStockShortage(productCode);
+
+            if (shortage == 0) {
+                continue;
+            }
+
+            Product product = inventory.findProduct(productCode);
+
+            if (product == null) {
+                continue;
+            }
+
+            System.out.printf("%-10s %-20s %10d %10d %10d%n",
+                    productCode,
+                    product.getName(),
+                    store.getStock(productCode),
+                    store.getStockRequirement(productCode),
+                    shortage);
+
+            totalShortage += shortage;
+        }
+
+        System.out.println("\nTotal shortage: "
+                + totalShortage + " units");
+    }
+
+    private void displayStoreShortageRanking() {
+
+        List<StoreShortage> rankings = inventory.rankStoresByShortage();
+
+        if (rankings.isEmpty()) {
+
+            System.out.println("No current store shortages.");
+            return;
+        }
+
+        printHeading("STORE SHORTAGE RANKING");
+
+        System.out.printf("%-6s %-10s %-30s %15s %15s%n",
+                "Rank", "Store ID", "Store",
+                "Total shortage", "Products affected");
+
+        int position = 1;
+
+        for (StoreShortage entry : rankings) {
+
+            Store store = inventory.findStore(entry.storeId());
+
+            System.out.printf("%-6d %-10s %-30s %15d %15d%n",
+                    position,
+                    entry.storeId(),
+                    store.getName(),
+                    entry.totalShortage(),
+                    entry.affectedProducts());
+
+            position++;
+        }
+    }
+
+    private void displayShortagePredictions() {
+
+        LocalDate endDate = input.readDate(
+                "Historical window end date: ");
+
+        int historyWindow = input.readInt(
+                "Historical window (days): ", 1, 3650);
+
+        int forecastDays = input.readInt(
+                "Forecast horizon (days): ", 1, 3650);
+
+        int minimumObservations = input.readInt(
+                "Minimum historical observations: ",
+                1, historyWindow);
+
+        List<ShortagePrediction> predictions = demand.predictShortages(
+                endDate,
+                historyWindow,
+                forecastDays,
+                minimumObservations);
+
+        if (predictions.isEmpty()) {
+
+            System.out.println(
+                    "No emerging shortages identified from available data.");
+
+            return;
+        }
+
+        printHeading("PREDICTED STOCK SHORTAGES");
+
+        System.out.printf(
+                "%-10s %-10s %10s %15s %15s %15s %15s%n",
+                "Store", "Product", "Stock",
+                "Daily demand", "Total demand",
+                "Shortage", "Days of stock");
+
+        for (ShortagePrediction prediction : predictions) {
+
+            System.out.printf(
+                    "%-10s %-10s %10d %15.2f %15.2f %15.2f %15.2f%n",
+                    prediction.storeId(),
+                    prediction.productCode(),
+                    prediction.currentStock(),
+                    prediction.forecastDailyDemand(),
+                    prediction.predictedDemand(),
+                    prediction.predictedShortage(),
+                    prediction.daysOfStockRemaining());
+        }
+
+        System.out.println("\nPredicted shortages: "
+                + predictions.size());
+
+        System.out.println(
+                "Predictions assume constant demand and no incoming stock.");
     }
 }
