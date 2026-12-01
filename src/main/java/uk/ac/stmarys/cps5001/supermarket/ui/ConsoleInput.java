@@ -45,7 +45,7 @@ public class ConsoleInput {
 
                 System.out.println(
                         "Enter a number between "
-                        + minimum + " and " + maximum + ".");
+                                + minimum + " and " + maximum + ".");
 
             } catch (NumberFormatException e) {
 
@@ -70,7 +70,7 @@ public class ConsoleInput {
 
                 System.out.println(
                         "Enter a finite number greater than or equal to "
-                        + minimum + ".");
+                                + minimum + ".");
 
             } catch (NumberFormatException e) {
 
@@ -113,6 +113,40 @@ public class ConsoleInput {
                 System.out.println(
                         "Use the format YYYY-MM-DD HH:MM.");
             }
+        }
+    }
+
+    public String readMatchingString(
+            String prompt,
+            String regex,
+            String errorMessage) {
+
+        while (true) {
+
+            String value = readString(prompt);
+
+            if (value.matches(regex)) {
+                return value;
+            }
+
+            System.out.println(errorMessage);
+        }
+    }
+
+    public String readMinimumLengthString(
+            String prompt, int minimumLength) {
+
+        while (true) {
+
+            String value = readString(prompt);
+
+            if (value.length() >= minimumLength) {
+                return value;
+            }
+
+            System.out.println(
+                    "Input must contain at least "
+                            + minimumLength + " characters.");
         }
     }
 }

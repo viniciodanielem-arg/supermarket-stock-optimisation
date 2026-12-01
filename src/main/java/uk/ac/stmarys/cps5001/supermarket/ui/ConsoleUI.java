@@ -373,13 +373,29 @@ public class ConsoleUI {
 
         printHeading("ADD PRODUCT");
 
-        String code = input.readString("Product code: ");
-        String name = input.readString("Product name: ");
-        String category = input.readString("Category: ");
+        String code = input.readMatchingString(
+                "Product code: ",
+                "P[0-9]{3,}",
+                "Invalid product code. Example: P001.");
 
-        String supplierId = input.readString("Supplier ID: ");
-        String supplierName = input.readString("Supplier name: ");
-        String supplierEmail = input.readString("Supplier email: ");
+        String name = input.readMinimumLengthString(
+                "Product name: ", 2);
+
+        String category = input.readMinimumLengthString(
+                "Category: ", 2);
+
+        String supplierId = input.readMatchingString(
+                "Supplier ID: ",
+                "SUP[0-9]{3,}",
+                "Invalid supplier ID. Example: SUP001.");
+
+        String supplierName = input.readMinimumLengthString(
+                "Supplier name: ", 2);
+
+        String supplierEmail = input.readMatchingString(
+                "Supplier email: ",
+                "[^\\s@]+@[^\\s@]+\\.[^\\s@]+",
+                "Invalid email address.");
 
         Supplier supplier = new Supplier(
                 supplierId, supplierName, supplierEmail);
@@ -578,8 +594,13 @@ public class ConsoleUI {
 
     private void addStore() {
 
-        String id = input.readString("Store ID: ");
-        String name = input.readString("Store name: ");
+        String id = input.readMatchingString(
+                "Store ID: ",
+                "S[0-9]{3,}",
+                "Invalid store ID. Example: S001.");
+
+        String name = input.readMinimumLengthString(
+                "Store name: ", 2);
 
         if (inventory.findDistributionCentre(id) != null) {
 
@@ -599,8 +620,13 @@ public class ConsoleUI {
 
     private void addDistributionCentre() {
 
-        String id = input.readString("Distribution centre ID: ");
-        String name = input.readString("Distribution centre name: ");
+        String id = input.readMatchingString(
+                "Distribution centre ID: ",
+                "DC[0-9]{3,}",
+                "Invalid centre ID. Example: DC001.");
+
+        String name = input.readMinimumLengthString(
+                "Distribution centre name: ", 2);
 
         if (inventory.findStore(id) != null) {
 
@@ -713,7 +739,10 @@ public class ConsoleUI {
 
         printHeading("REGISTER REPLENISHMENT REQUEST");
 
-        String requestId = input.readString("Request ID: ");
+        String requestId = input.readMatchingString(
+                "Request ID: ",
+                "REQ[0-9]{3,}",
+                "Invalid request ID. Example: REQ001.");
         String storeId = input.readString("Store ID: ");
         String productCode = input.readString("Product code: ");
 
