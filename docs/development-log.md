@@ -65,3 +65,43 @@ Implemented emerging stock shortage predictions using moving average forecasts a
 Integrated historical demand into adaptive allocation using a seven-day moving average with a minimum of three observations. Used method overloading to preserve compatibility with the existing allocation and scoring methods without modifying the original expected demand.
 
 Added 26 unit tests covering historical demand storage, forecasting, ranking, periodic patterns, spike detection, shortage prediction and integration with adaptive allocation.
+
+## 29/11/2026 — Console application and demonstration data
+
+Started developing a menu-driven console interface to provide access to the existing inventory, replenishment, allocation and demand analysis services.
+
+Implemented a reusable input validation class to handle invalid numerical inputs, empty strings and incorrect date formats.
+
+Created a synthetic demonstration dataset containing two distribution centres, three supermarkets, five products and 28 days of historical demand. Deliberately introduced limited stock availability, increased weekend demand and an unusual demand spike to demonstrate the optimisation algorithms under different conditions.
+
+Implemented the main menu and system overview, and connected the existing services through the application entry point.
+
+Next steps: complete the functional submenus, manually test the application and begin performance benchmarking.
+
+## 01/12/2026 — Completion of console application functionality
+
+Completed the inventory management, replenishment request and stock allocation interfaces. Added interactive stock updates, indexed searching, delivery processing, request cancellation and dynamic priority changes.
+
+Integrated all three allocation strategies into the console application, including allocation history and batch fulfilment statistics.
+
+Implemented interfaces for historical demand analysis, forecasting, demand rankings, periodic patterns, unusual demand detection and emerging stock shortage predictions.
+
+Maintained separation between the presentation layer and existing service and algorithm classes, allowing the core functionality to remain independently testable.
+
+Next steps: complete application verification and conduct performance comparisons using reproducible simulations.
+
+### 01/12/2026 — Input validation improvements
+
+During manual acceptance testing, identified that the application accepted incorrectly formatted identifiers and supplier email addresses.
+
+Introduced reusable regular expression and minimum-length validation methods within the console input class. Applied these to product, supplier, supermarket, distribution centre and replenishment request registration to improve data integrity and prevent accidental invalid entries.
+
+## 01/12/2026 — Final application verification
+
+Completed end-to-end verification of the console application, testing the interaction between inventory management, replenishment requests, stock allocation and historical demand analysis.
+
+Verified stock conservation during allocation, partial request fulfilment under limited stock availability and the processing of outstanding requests following additional deliveries.
+
+Tested dynamic priority changes, request cancellation, predictive shortage detection and input validation. Captured screenshots demonstrating key system functionality and successful automated testing.
+
+The main software implementation is now complete. The next stage will focus on empirical performance evaluation, scalability and comparison of alternative allocation and searching algorithms.
