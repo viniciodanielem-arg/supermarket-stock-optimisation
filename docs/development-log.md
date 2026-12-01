@@ -119,3 +119,15 @@ Added automated tests to verify workload sizes, reproducibility, scenario indepe
 The benchmarking infrastructure allows competing algorithms to be evaluated using equivalent starting conditions without interference from previous allocation operations.
 
 Next steps: measure indexed and linear searching performance across increasing inventory sizes.
+
+## 01/12/2026 — Indexed and linear search performance evaluation
+
+Implemented automated benchmarks comparing indexed category and stock availability searches against their linear alternatives across increasing dataset sizes.
+
+Used seeded search queries, JVM warm-up rounds, repeated measurements and alternating execution order to improve experimental consistency. Verified that both algorithms returned equivalent results before measuring performance.
+
+Implemented reusable statistical calculations for mean, median, minimum, maximum and standard deviation. Calculated relative speedup and exported experimental results to CSV for subsequent analysis and visualisation.
+
+Added eight automated tests covering statistical accuracy and preservation of original measurement data.
+
+Next steps: evaluate the effectiveness and scalability of the three stock allocation strategies under equivalent workload conditions.
