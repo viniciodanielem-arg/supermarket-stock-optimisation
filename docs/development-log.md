@@ -105,3 +105,17 @@ Verified stock conservation during allocation, partial request fulfilment under 
 Tested dynamic priority changes, request cancellation, predictive shortage detection and input validation. Captured screenshots demonstrating key system functionality and successful automated testing.
 
 The main software implementation is now complete. The next stage will focus on empirical performance evaluation, scalability and comparison of alternative allocation and searching algorithms.
+
+## 01/12/2026 — Benchmark infrastructure and workload generation
+
+Created a separate benchmarking package to support empirical evaluation of searching and allocation algorithms.
+
+Implemented a configurable synthetic workload generator using seeded random number generation and a fixed evaluation time. Generated products, distribution centres, supermarkets, sparse inventories, replenishment requests and historical demand observations.
+
+Used a HashSet of composite store-product keys to prevent duplicate inventory and demand initialisation.
+
+Added automated tests to verify workload sizes, reproducibility, scenario independence and input validation.
+
+The benchmarking infrastructure allows competing algorithms to be evaluated using equivalent starting conditions without interference from previous allocation operations.
+
+Next steps: measure indexed and linear searching performance across increasing inventory sizes.
