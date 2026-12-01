@@ -131,3 +131,15 @@ Implemented reusable statistical calculations for mean, median, minimum, maximum
 Added eight automated tests covering statistical accuracy and preservation of original measurement data.
 
 Next steps: evaluate the effectiveness and scalability of the three stock allocation strategies under equivalent workload conditions.
+
+## 01/12/2026 — Allocation effectiveness and scalability evaluation
+
+Implemented comparative benchmarks for FCFS, static priority and adaptive allocation across workloads containing 500, 2,500 and 10,000 replenishment requests.
+
+Used three random seeds, repeated measurements, JVM warm-up and rotating execution order to improve experimental reliability.
+
+Measured execution time, overall fulfilment, priority-weighted fulfilment, urgent request fulfilment and stock shortage reduction. Verified stock conservation and allocation quantity consistency during each experimental run.
+
+Exported individual experimental measurements to CSV for statistical analysis and visualisation. Added five automated tests covering allocation metric calculations.
+
+Next steps: analyse experimental results and complete technical documentation.
