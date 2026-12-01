@@ -143,3 +143,13 @@ Measured execution time, overall fulfilment, priority-weighted fulfilment, urgen
 Exported individual experimental measurements to CSV for statistical analysis and visualisation. Added five automated tests covering allocation metric calculations.
 
 Next steps: analyse experimental results and complete technical documentation.
+
+## 01/12/2026 — Benchmark results and comparative evaluation
+
+Completed performance experiments for indexed searching and all three allocation strategies.
+
+Indexed category searching achieved speedups of 11.28–20.42×, while indexed availability searching achieved speedups of 2.60–3.21×.
+
+Adaptive allocation consistently achieved the greatest stock shortage reduction, although static priority performed better for urgent and priority-weighted fulfilment. Identified the computational overhead and operational trade-offs associated with adaptive scoring.
+
+Completed the main software implementation and empirical evaluation. Remaining work focuses on technical documentation, visualisation and final submission preparation.
