@@ -89,3 +89,19 @@ Implemented interfaces for historical demand analysis, forecasting, demand ranki
 Maintained separation between the presentation layer and existing service and algorithm classes, allowing the core functionality to remain independently testable.
 
 Next steps: complete application verification and conduct performance comparisons using reproducible simulations.
+
+### 01/12/2026 — Input validation improvements
+
+During manual acceptance testing, identified that the application accepted incorrectly formatted identifiers and supplier email addresses.
+
+Introduced reusable regular expression and minimum-length validation methods within the console input class. Applied these to product, supplier, supermarket, distribution centre and replenishment request registration to improve data integrity and prevent accidental invalid entries.
+
+## 01/12/2026 — Final application verification
+
+Completed end-to-end verification of the console application, testing the interaction between inventory management, replenishment requests, stock allocation and historical demand analysis.
+
+Verified stock conservation during allocation, partial request fulfilment under limited stock availability and the processing of outstanding requests following additional deliveries.
+
+Tested dynamic priority changes, request cancellation, predictive shortage detection and input validation. Captured screenshots demonstrating key system functionality and successful automated testing.
+
+The main software implementation is now complete. The next stage will focus on empirical performance evaluation, scalability and comparison of alternative allocation and searching algorithms.
