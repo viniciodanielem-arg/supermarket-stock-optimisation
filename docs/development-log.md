@@ -153,3 +153,11 @@ Indexed category searching achieved speedups of 11.28–20.42×, while indexed a
 Adaptive allocation consistently achieved the greatest stock shortage reduction, although static priority performed better for urgent and priority-weighted fulfilment. Identified the computational overhead and operational trade-offs associated with adaptive scoring.
 
 Completed the main software implementation and empirical evaluation. Remaining work focuses on technical documentation, visualisation and final submission preparation.
+
+## 01/12/2026 — Technical documentation
+
+Completed the project README, including installation instructions, application usage, benchmarking procedures, implemented algorithms and system limitations.
+
+Prepared system architecture, class relationship and adaptive allocation diagrams to document the software structure and algorithm design.
+
+Completed the main repository documentation in preparation for the technical report and final submission.
